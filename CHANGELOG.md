@@ -7,6 +7,8 @@ changes). Dates are absolute (YYYY-MM-DD).
 
 ## [Unreleased]
 
+## [0.1.8] — 2026-11-30
+
 ### Added
 - **`misfire init`** — scaffolds `.github/workflows/misfire.yml` into the current
   repo, auto-detecting the CI workflow to watch. Collapses setup to one command
