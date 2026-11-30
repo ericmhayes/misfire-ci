@@ -22,8 +22,10 @@ only: it never blocks, merges, or changes code.
 
 **Bring your own key.** Misfire runs on **Claude or OpenAI** (pick with
 `--provider`; the OpenAI path also drives OpenAI-compatible endpoints like GitHub
-Models / Copilot). It never provides an API key — you set your own, and every
-analysis is billed to your account. The local `--no-ai` mode needs no key.
+Models / Copilot, or a **fully local [Ollama](https://ollama.com) server** — no
+cloud, no key, logs never leave your machine). It never provides an API key — you
+set your own, and every analysis is billed to your account. The local `--no-ai`
+mode needs no key either.
 
 ## How it works
 

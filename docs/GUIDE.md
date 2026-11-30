@@ -448,6 +448,25 @@ In the GitHub Action, the equivalent inputs are `provider: openai`,
 `openai-base-url`, `openai-api-key` (your token), and `model`. Confirm the exact
 endpoint URL and model ids against GitHub's current docs for your account.
 
+**Fully local (Ollama / any OpenAI-compatible server).** [Ollama](https://ollama.com)
+exposes an OpenAI-compatible API, so Misfire can run against a model on your own
+machine — **no cloud, no API key, and your logs never leave the box**. Point the
+OpenAI provider at the local server; the key is ignored by Ollama but must be a
+non-empty value so Misfire's bring-your-own-key guard passes:
+
+```bash
+pip install "misfire-ci[openai]"
+export OPENAI_BASE_URL="http://localhost:11434/v1"   # local Ollama
+export OPENAI_API_KEY="ollama"                        # any non-empty placeholder
+misfire analyze --logs ci.log --provider openai --model llama3.1
+```
+
+This is the strongest privacy/cost story — "bring your own key" becomes "bring
+your own GPU." The local path (`misfire analyze`) is the natural fit; wiring the
+*Action* to a local model needs a self-hosted runner with Ollama running on it.
+Any other OpenAI-compatible server (vLLM, LM Studio, a gateway) works the same
+way — just change `OPENAI_BASE_URL` and the model id.
+
 Adding another provider is just a new adapter in `misfire/agents/` plus an entry
 in `misfire/providers.py` — the tools, prompt, and flaky logic are shared.
 
