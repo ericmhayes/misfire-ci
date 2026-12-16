@@ -195,11 +195,20 @@ def test_list_workflow_runs_filters_completed_and_maps_refs() -> None:
 MARKER = "<!-- misfire:advisory -->"
 
 
+def _whoami(request: httpx.Request, login: str = "misfire-bot") -> "httpx.Response | None":
+    """Answer the authenticated-identity lookup; None for any other request."""
+    if request.url.path == "/user":
+        return httpx.Response(200, json={"login": login})
+    return None
+
+
 def test_upsert_creates_new_when_no_marked_comment_exists() -> None:
     url = "https://github.com/ericmhayes/misfire-ci/pull/7#issuecomment-99"
     seen = []
 
     def handler(request: httpx.Request) -> httpx.Response:
+        if (who := _whoami(request)) is not None:
+            return who
         seen.append(request.method)
         if request.method == "GET":
             assert request.url.path == f"/repos/{REPO}/issues/7/comments"
@@ -223,6 +232,8 @@ def test_upsert_updates_existing_bot_marked_comment() -> None:
     seen = []
 
     def handler(request: httpx.Request) -> httpx.Response:
+        if (who := _whoami(request)) is not None:
+            return who
         seen.append(request.method)
         if request.method == "GET":
             return httpx.Response(
@@ -242,18 +253,41 @@ def test_upsert_updates_existing_bot_marked_comment() -> None:
     assert seen == ["GET", "PATCH"]  # no POST
 
 
+def test_upsert_updates_own_identity_comment() -> None:
+    # Local run with a user PAT: the prior advisory is authored by the token's
+    # own identity (type User), not a Bot — it must still be updated, not dup'd.
+    url = "https://github.com/ericmhayes/misfire-ci/pull/7#issuecomment-8"
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if (who := _whoami(request, login="me")) is not None:
+            return who
+        if request.method == "GET":
+            comment = {"id": 8, "body": f"{MARKER}\nstale", "user": {"type": "User", "login": "me"}}
+            return httpx.Response(200, json=[comment])
+        assert request.method == "PATCH"
+        assert request.url.path == f"/repos/{REPO}/issues/comments/8"
+        return httpx.Response(200, json={"html_url": url})
+
+    assert _client(handler).upsert_pr_comment(7, f"{MARKER}\nfresh", marker=MARKER) == url
+
+
 def test_upsert_ignores_a_humans_marker_comment() -> None:
-    # A human pastes the hidden marker — it must NOT be hijacked/updated.
+    # A *different* human pastes the hidden marker — it must NOT be hijacked. Their
+    # login differs from the authenticated identity, so it isn't matched.
     url = "https://github.com/ericmhayes/misfire-ci/pull/7#issuecomment-new"
 
     def handler(request: httpx.Request) -> httpx.Response:
+        if (who := _whoami(request, login="misfire-bot")) is not None:
+            return who
         if request.method == "GET":
             if request.url.params.get("page") != "1":
                 return httpx.Response(200, json=[])
-            return httpx.Response(
-                200,
-                json=[{"id": 99, "body": f"{MARKER} nice try", "user": {"type": "User"}}],
-            )
+            pasted = {
+                "id": 99,
+                "body": f"{MARKER} nice try",
+                "user": {"type": "User", "login": "attacker"},
+            }
+            return httpx.Response(200, json=[pasted])
         assert request.method == "POST"  # posts a fresh comment, doesn't PATCH id 99
         return httpx.Response(201, json={"html_url": url})
 

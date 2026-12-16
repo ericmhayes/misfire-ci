@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import re
 
-from .github_client import GitHubClient
+from .github_client import GitHubClient, RunRef
 from .history import TestHistory
 
 # A test is considered *failed* in a run when its id appears on a line that also
@@ -55,7 +55,7 @@ class GitHubTestHistoryProvider:
         self._client = client
         self._run_id = run_id
         self._window = window
-        self._current = None  # resolved RunRef for the failing run (lazy)
+        self._current: RunRef | None = None  # resolved RunRef for the failing run (lazy)
         self._logs: dict[int, str] = {}  # run_id -> raw logs (per-instance cache)
         self._attempts: dict[tuple[int, int], str | None] = {}  # (run_id, attempt) -> logs
 
@@ -90,7 +90,7 @@ class GitHubTestHistoryProvider:
         prior = self._attempt_logs(run.run_id, run.run_attempt - 1)
         return prior is not None and _test_failed_in_logs(prior, test_id)
 
-    def get_history(self, test_id: str, *, current_sha: str | None = None) -> TestHistory:
+    def get_history(self, test_id: str) -> TestHistory:
         if self._current is None:
             self._current = self._client.get_run(self._run_id)
         current = self._current

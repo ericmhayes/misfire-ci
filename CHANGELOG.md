@@ -7,6 +7,13 @@ changes). Dates are absolute (YYYY-MM-DD).
 
 ## [Unreleased]
 
+### Fixed
+- **Local runs no longer pile up duplicate comments** — the advisory upsert now
+  recognizes a prior comment authored by the token's own identity (a user PAT),
+  not only by a Bot, so running `misfire explain` locally updates the existing
+  advisory instead of posting a new one each time. (A different human who pastes
+  the hidden marker still can't hijack it.)
+
 ## [0.1.8] — 2026-11-30
 
 ### Added

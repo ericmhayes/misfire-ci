@@ -26,7 +26,7 @@ class FixedHistory:
     def __init__(self, history: TestHistory) -> None:
         self._history = history
 
-    def get_history(self, test_id: str, *, current_sha=None) -> TestHistory:
+    def get_history(self, test_id: str) -> TestHistory:
         return self._history
 
 

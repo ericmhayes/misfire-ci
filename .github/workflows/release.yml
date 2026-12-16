@@ -34,6 +34,12 @@ jobs:
         run: |
           python -m pip install --upgrade build
           python -m build
+      - name: Smoke-test the built wheel
+        # Catch a broken build (missing module, bad entry point) BEFORE it reaches
+        # PyPI — install the wheel into a clean step and run the CLI.
+        run: |
+          python -m pip install dist/*.whl
+          misfire --help
       - uses: actions/upload-artifact@v4
         with:
           name: dist
@@ -42,6 +48,12 @@ jobs:
   pypi:
     needs: build
     runs-on: ubuntu-latest
+    # A dedicated deployment environment — lets you add a manual-approval gate for
+    # publishing later (Settings → Environments → pypi). The PyPI Trusted Publisher
+    # is configured without an environment, so this doesn't affect OIDC matching.
+    environment:
+      name: pypi
+      url: https://pypi.org/project/misfire-ci/
     permissions:
       id-token: write  # OIDC trusted publishing
     steps:

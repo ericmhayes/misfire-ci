@@ -64,11 +64,11 @@ class TestHistoryProvider(Protocol):
     history actually comes from.
     """
 
-    def get_history(self, test_id: str, *, current_sha: str | None = None) -> TestHistory:
+    def get_history(self, test_id: str) -> TestHistory:
         """Return recent pass/fail history for `test_id`.
 
-        `current_sha` is the commit under investigation; the provider excludes it
-        when tallying `failures_on_other_commits` so the flaky signal reflects
-        *unrelated* runs only.
+        The provider knows the run/commit under investigation (it's constructed
+        with it) and excludes that commit when tallying `failures_on_other_commits`
+        so the flaky signal reflects *unrelated* runs only.
         """
         ...

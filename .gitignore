@@ -40,3 +40,7 @@ MISFIRE_ANALYSIS.md
 
 # uv (not used for dependency management here; pyproject + pip is canonical)
 uv.lock
+
+# Skill-generated artifacts (not part of the project)
+.archify/
+skills-lock.json

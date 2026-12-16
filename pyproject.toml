@@ -38,6 +38,7 @@ dev = [
     "misfire-ci[openai]",
     "pytest>=7.0.0",
     "ruff>=0.4.0",
+    "mypy>=1.8.0",
 ]
 
 [project.urls]
@@ -53,6 +54,12 @@ version = { attr = "misfire.__version__" }
 
 [tool.setuptools.packages.find]
 include = ["misfire*"]
+
+[tool.mypy]
+files = ["misfire"]
+python_version = "3.10"
+ignore_missing_imports = true   # anthropic / openai / httpx ship partial stubs
+plugins = ["pydantic.mypy"]
 
 [tool.ruff]
 line-length = 100

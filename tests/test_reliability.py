@@ -130,7 +130,7 @@ def test_openai_malformed_args_alone_do_not_crash() -> None:
 class _RaisingHistory:
     """History provider whose lookup always fails (expired logs / rate-limit)."""
 
-    def get_history(self, test_id: str, *, current_sha=None) -> TestHistory:
+    def get_history(self, test_id: str) -> TestHistory:
         raise RuntimeError("run logs expired (410)")
 
 

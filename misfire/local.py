@@ -94,7 +94,7 @@ def summarize(logs: str, diff: str | None = None) -> str:
 class _NoHistoryProvider:
     """History provider for offline mode: there is no run history, so UNKNOWN."""
 
-    def get_history(self, test_id: str, *, current_sha: str | None = None) -> TestHistory:
+    def get_history(self, test_id: str) -> TestHistory:
         return TestHistory.empty(test_id)
 
 

@@ -30,9 +30,11 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e .
           # openai is needed to collect test_openai_loop.py (the OpenAI provider).
-          pip install ruff pytest openai
+          pip install ruff pytest mypy openai
       - name: Ruff
         run: ruff check .
+      - name: Mypy
+        run: mypy
       - name: Unit tests
         run: pytest -q
 

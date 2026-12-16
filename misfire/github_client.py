@@ -22,6 +22,21 @@ _API_ROOT = "https://api.github.com"
 _MAX_FAILED_JOBS = 5
 
 
+def _authored_by_us(comment: dict, marker: str, authed_login: str | None) -> bool:
+    """Whether a comment is a prior Misfire advisory we may update.
+
+    It must carry the hidden `marker` AND be authored by us — a Bot (the Action's
+    `GITHUB_TOKEN`) or the authenticated identity (local PAT) — never a random
+    human who pasted the marker.
+    """
+    if marker not in (comment.get("body") or ""):
+        return False
+    user = comment.get("user") or {}
+    if user.get("type") == "Bot":
+        return True
+    return authed_login is not None and user.get("login") == authed_login
+
+
 @dataclass(frozen=True)
 class RunRef:
     """Lightweight reference to a workflow run (used for flaky-history lookups)."""
@@ -214,17 +229,33 @@ class GitHubClient:
             resp.raise_for_status()
         return resp.json()["html_url"]
 
+    def _authenticated_login(self, client: httpx.Client) -> str | None:
+        """Login of the token's own identity (best-effort; None if unavailable).
+
+        Lets a local run with a user PAT recognize — and update — its own prior
+        advisory, which is authored as that user rather than a Bot.
+        """
+        try:
+            resp = client.get("/user")
+            resp.raise_for_status()
+            return (resp.json() or {}).get("login")
+        except Exception:
+            return None
+
     def upsert_pr_comment(self, pr_number: int, body: str, *, marker: str) -> str:
         """Create or update the single advisory comment on the PR.
 
-        Finds a prior **bot-authored** comment whose body carries `marker` (a
-        hidden HTML marker Misfire embeds in every advisory) and PATCHes it;
-        otherwise posts a new one. Requiring the author to be a Bot stops a human
-        who pastes the marker from hijacking the advisory. Scans paginated
-        comments (bounded) so the upsert still finds it on busy PRs. Returns the
-        comment URL.
+        Finds a prior comment whose body carries `marker` (a hidden HTML marker
+        Misfire embeds in every advisory) **and** that Misfire itself authored —
+        either a Bot (the Action's `GITHUB_TOKEN`) or the authenticated identity
+        (a local run with a user PAT) — and PATCHes it; otherwise posts a new one.
+        Tying the match to our own identity means advisories update in place
+        instead of piling up, while a human who merely pastes the marker can't
+        hijack it. Scans paginated comments (bounded) so the upsert still finds it
+        on busy PRs. Returns the comment URL.
         """
         with self._client() as client:
+            authed_login = self._authenticated_login(client)
             existing = None
             page = 1
             while existing is None and page <= 10:
@@ -237,12 +268,7 @@ class GitHubClient:
                 if not batch:
                     break
                 existing = next(
-                    (
-                        c
-                        for c in batch
-                        if marker in (c.get("body") or "")
-                        and (c.get("user") or {}).get("type") == "Bot"
-                    ),
+                    (c for c in batch if _authored_by_us(c, marker, authed_login)),
                     None,
                 )
                 page += 1
