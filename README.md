@@ -114,4 +114,4 @@ pip install -e ".[dev]"
 
 ## License
 
-MIT — see [LICENSE](https://github.com/ericmhayes/misfire-ci/blob/main/LICENSE).
+© 2026 Eric Hayes · MIT — see [LICENSE](https://github.com/ericmhayes/misfire-ci/blob/main/LICENSE).
