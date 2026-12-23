@@ -295,7 +295,7 @@ the CI workflow to watch). No GitHub, no network — just writes the file and pr
 the next step. Won't overwrite an existing workflow unless `--force` is given.
 
 ```
-misfire explain --run <id> [--pr <n>] [--provider <p>] [--model <m>] [--max-turns <n>] [--token-budget <n>]
+misfire explain --run <id> [--pr <n>] [--provider <p>] [--model <m>] [--max-turns <n>] [--token-budget <n>] [--history-window <n>]
 ```
 The GitHub path. Fetches the failing logs + diff for `run_id`, investigates, and
 posts/updates the advisory on the PR. `--pr` is resolved from the run's head
@@ -321,6 +321,7 @@ The local path. Reads logs from a file or stdin (`-`); no GitHub, nothing posted
 | `--format` | analyze | `text` (default) or `json` (machine-readable verdict) |
 | `--max-turns` | both (AI) | cap on agent model round-trips (default 12) |
 | `--token-budget` | both (AI) | cap on cumulative input+output tokens (default 200,000) |
+| `--history-window` | explain | recent runs sampled for the flaky verdict (default 20) |
 
 ---
 
@@ -340,6 +341,7 @@ The local path. Reads logs from a file or stdin (`-`); no GitHub, nothing posted
 | `pr-number` | no | resolved from the run's head commit when omitted (fork-safe) |
 | `max-turns` | no | override the agent turn cap |
 | `token-budget` | no | override the agent token budget |
+| `history-window` | no | recent runs sampled for the flaky verdict (default 20) |
 
 **Outputs:**
 
@@ -383,8 +385,9 @@ CI-LLM tools get abandoned):
   200,000 cumulative tokens). On hitting a limit before posting, Misfire stops
   gracefully with a clear message instead of looping. Override via `--max-turns`
   / `--token-budget` or the matching Action inputs.
-- **Bounded history window.** Flaky history samples a small window of recent runs,
-  with a per-run log cache within a single investigation.
+- **Bounded history window.** Flaky history samples a small window of recent runs
+  (default 20; tune with `--history-window` / the `history-window` input), with a
+  per-run log cache within a single investigation.
 - **Post at most once.** `post_pr_comment` is dispatched at most once per run, and
   upserts one comment per PR.
 - **Never fails your CI.** An operational error (provider rate-limit/outage,

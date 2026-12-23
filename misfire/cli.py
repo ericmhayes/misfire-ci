@@ -19,6 +19,7 @@ import sys
 from . import local, providers, scaffold, tools
 from .comment import MARKER
 from .github_client import GitHubClient
+from .github_history import GitHubTestHistoryProvider
 
 
 def _verdict_to_json(verdict) -> dict:
@@ -142,6 +143,12 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="Cap on cumulative input+output tokens before stopping gracefully.",
     )
+    explain.add_argument(
+        "--history-window",
+        type=int,
+        default=None,
+        help="How many recent runs to sample for the flaky verdict (default 20).",
+    )
 
     analyze = sub.add_parser(
         "analyze",
@@ -251,11 +258,19 @@ def main(argv: list[str] | None = None) -> int:
                         file=sys.stderr,
                     )
                     return 0
-            limits = {"model": providers.resolve_model(args.provider, args.model)}
+            limits: dict[str, object] = {
+                "model": providers.resolve_model(args.provider, args.model)
+            }
             if args.max_turns is not None:
                 limits["max_turns"] = args.max_turns
             if args.token_budget is not None:
                 limits["token_budget"] = args.token_budget
+            if args.history_window is not None:
+                # Build the history provider with the requested window; the adapter
+                # otherwise constructs a default-window one.
+                limits["history_provider"] = GitHubTestHistoryProvider(
+                    client, args.run, window=args.history_window
+                )
             run_fn = providers.get_run(args.provider)
             body = run_fn(run_id=args.run, pr_number=pr_number, client=client, **limits)
             _emit_action_outputs(tools.last_verdict())
