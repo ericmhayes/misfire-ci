@@ -7,6 +7,8 @@ changes). Dates are absolute (YYYY-MM-DD).
 
 ## [Unreleased]
 
+## [0.1.10] — 2026-12-23
+
 ### Added
 - **Configurable flaky-history window** — `--history-window` (CLI) / the
   `history-window` Action input tune how many recent runs the real-vs-flaky
