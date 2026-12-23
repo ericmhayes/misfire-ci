@@ -7,6 +7,8 @@ changes). Dates are absolute (YYYY-MM-DD).
 
 ## [Unreleased]
 
+## [0.1.9] — 2026-12-23
+
 ### Fixed
 - **Local runs no longer pile up duplicate comments** — the advisory upsert now
   recognizes a prior comment authored by the token's own identity (a user PAT),
