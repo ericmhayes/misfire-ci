@@ -101,6 +101,38 @@ def test_explain_openai_missing_key(monkeypatch, capsys) -> None:
     assert "OPENAI_API_KEY is not set" in capsys.readouterr().err
 
 
+def test_explain_history_window_builds_provider(monkeypatch) -> None:
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "x")
+    captured: dict = {}
+    monkeypatch.setattr(cli, "_github_client", lambda: _FakeClient(resolved=5))
+
+    def fake_run(run_id, pr_number, client, *, history_provider=None, **kw):
+        captured["hp"] = history_provider
+        return "BODY"
+
+    monkeypatch.setattr(cli.providers, "get_run", lambda name: fake_run)
+    assert cli.main(["explain", "--run", "7", "--history-window", "50"]) == 0
+
+    from misfire.github_history import GitHubTestHistoryProvider
+
+    assert isinstance(captured["hp"], GitHubTestHistoryProvider)
+    assert captured["hp"]._window == 50
+
+
+def test_explain_without_history_window_passes_no_provider(monkeypatch) -> None:
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "x")
+    captured: dict = {}
+    monkeypatch.setattr(cli, "_github_client", lambda: _FakeClient(resolved=5))
+
+    def fake_run(run_id, pr_number, client, *, history_provider=None, **kw):
+        captured["hp"] = history_provider
+        return "BODY"
+
+    monkeypatch.setattr(cli.providers, "get_run", lambda name: fake_run)
+    assert cli.main(["explain", "--run", "7"]) == 0
+    assert captured["hp"] is None  # adapter builds the default-window provider
+
+
 def test_analyze_no_ai_needs_no_key(monkeypatch, capsys, tmp_path) -> None:
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     log = tmp_path / "ci.log"

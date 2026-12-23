@@ -50,6 +50,9 @@ inputs:
   token-budget:
     description: "Cap on cumulative input+output tokens before Misfire stops gracefully. Optional."
     required: false
+  history-window:
+    description: "How many recent runs to sample for the real-vs-flaky verdict (default 20). Optional."
+    required: false
 
 outputs:
   advisory:
@@ -106,6 +109,7 @@ runs:
         PR_NUMBER: ${{ inputs.pr-number }}
         MAX_TURNS: ${{ inputs.max-turns }}
         TOKEN_BUDGET: ${{ inputs.token-budget }}
+        HISTORY_WINDOW: ${{ inputs.history-window }}
       run: |
         # An unset openai-base-url arrives as "" and would override the OpenAI
         # SDK default (breaking the connection); drop it so api.openai.com is used.
@@ -116,6 +120,7 @@ runs:
         if [ -n "${PR_NUMBER}" ]; then args+=(--pr "${PR_NUMBER}"); fi
         if [ -n "${MAX_TURNS}" ]; then args+=(--max-turns "${MAX_TURNS}"); fi
         if [ -n "${TOKEN_BUDGET}" ]; then args+=(--token-budget "${TOKEN_BUDGET}"); fi
+        if [ -n "${HISTORY_WINDOW}" ]; then args+=(--history-window "${HISTORY_WINDOW}"); fi
         body="$(misfire explain "${args[@]}")"
         if [ -n "${body}" ]; then echo "${body}"; fi
         # Random heredoc delimiter so model-influenced text can't terminate the
