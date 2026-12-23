@@ -1,8 +1,8 @@
 # Deploy the Misfire website (site/) to GitHub Pages.
 #
-# Manual trigger on purpose: enable Pages first (Settings → Pages → Build and
-# deployment → Source: "GitHub Actions"), then run this workflow. Running it
-# before Pages is enabled would just fail, so it does not auto-run on push.
+# Pages must be enabled first (Settings → Pages → Build and deployment → Source:
+# "GitHub Actions"). After that it auto-deploys whenever site/docs content on main
+# changes; the manual trigger stays for on-demand re-deploys.
 #
 # It assembles a flat site: everything in site/ at the root, plus the guide
 # (docs/GUIDE.md) copied next to docs.html as guide.md so the docs page renders
@@ -11,6 +11,12 @@ name: Deploy site
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "docs/GUIDE.md"
+      - ".github/workflows/pages.yml"
 
 permissions:
   contents: read
